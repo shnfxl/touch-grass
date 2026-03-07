@@ -1,6 +1,6 @@
 # Touch Grass
 
-A funny meme website you can link in replies. Features a dramatic 3D scene where the user reaches out and touches grass. Built with Rails + Three.js + Stimulus.
+A meme website you can link in replies. Features a 3D scene where the user reaches out and touches grass. Built with Rails + Three.js + Stimulus.
 
 ## Setup
 
