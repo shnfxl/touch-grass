@@ -1,6 +1,9 @@
 import { Controller } from "@hotwired/stimulus"
 import * as THREE from "three"
 
+// Phase state machine
+const INTRO = 0, GROWING = 1, GARDEN = 2, TOUCHED = 3
+
 const MESSAGES = [
   "you touched grass.",
   "grass: touched.",
@@ -14,30 +17,55 @@ const MESSAGES = [
   "the prophecy is fulfilled.",
 ]
 
+const STATS = [
+  "mental health        +3",
+  "internet toxicity    −20",
+  "vitamin D            acquired",
+  "cortisol             −15%",
+  "serotonin            +42",
+  "screen time          paused",
+  "inner peace          loading...",
+  "grass certification  earned",
+]
+
 export default class extends Controller {
-  static targets = ["canvas", "hint", "confirmation", "message", "shareBtn", "copied", "fallback"]
+  static targets = [
+    "canvas", "sky", "intro", "introTitle", "leftHand", "rightHand",
+    "sprout", "introHint", "flash", "hand", "forUser", "hint",
+    "confirmation", "message", "stats", "copied", "fallback"
+  ]
   static values = { forUser: String }
 
   connect() {
-    this.touched = false
-    this.mouse = { x: 0, y: 0 }
+    this.phase = INTRO
+    this.mouseX = window.innerWidth / 2
+    this.mouseY = window.innerHeight / 2
 
     if (!this.webglSupported()) {
       this.fallbackTarget.classList.remove("hidden")
+      this.introTarget.style.display = "none"
       return
     }
 
-    this.initScene()
-    this.initGrass()
-    this.initHand()
-    this.bindEvents()
-    this.animate()
+    try {
+      this.initScene()
+      this.initGrass()
+      this.initParticles()
+      this.bindEvents()
+      this.startIntro()
+      this.animate()
+    } catch (e) {
+      console.error("Touch Grass:", e)
+      this.fallbackTarget.classList.remove("hidden")
+      this.introTarget.style.display = "none"
+    }
   }
 
   disconnect() {
     if (this.animationId) cancelAnimationFrame(this.animationId)
     if (this.renderer) this.renderer.dispose()
     this.unbindEvents()
+    this.introTimeouts?.forEach(clearTimeout)
   }
 
   webglSupported() {
@@ -47,262 +75,405 @@ export default class extends Controller {
     } catch { return false }
   }
 
+  // ─── INTRO SEQUENCE ───
+
+  startIntro() {
+    this.introTimeouts = []
+    const t = (fn, ms) => { this.introTimeouts.push(setTimeout(fn, ms)) }
+
+    // Title fades in
+    t(() => this.introTitleTarget.classList.replace("text-white/0", "text-white/60"), 200)
+
+    // Hands slide in
+    t(() => {
+      this.leftHandTarget.style.opacity = "1"
+      this.leftHandTarget.style.transform = "translateX(-50px)"
+      this.rightHandTarget.style.opacity = "1"
+      this.rightHandTarget.style.transform = "translateX(50px) scaleX(-1)"
+    }, 600)
+
+    // Sprout appears
+    t(() => { this.sproutTarget.style.opacity = "1" }, 1400)
+
+    // Hint appears
+    t(() => { this.introHintTarget.classList.replace("text-white/0", "text-white/30") }, 2200)
+  }
+
+  triggerTouch(e) {
+    e.preventDefault()
+    if (this.phase !== INTRO) return
+    this.phase = GROWING
+    this.introTimeouts?.forEach(clearTimeout)
+
+    // Hands close in
+    this.leftHandTarget.style.transform = "translateX(-15px)"
+    this.rightHandTarget.style.transform = "translateX(15px) scaleX(-1)"
+    this.sproutTarget.style.transform = "scale(1.4)"
+
+    // Green flash
+    setTimeout(() => {
+      this.flashTarget.style.opacity = "1"
+      setTimeout(() => { this.flashTarget.style.opacity = "0" }, 400)
+    }, 300)
+
+    // Fade intro out
+    setTimeout(() => {
+      this.introTarget.style.transition = "opacity 1s ease"
+      this.introTarget.style.opacity = "0"
+      this.introTarget.style.pointerEvents = "none"
+    }, 600)
+
+    // Warm up the sky
+    setTimeout(() => {
+      this.skyTarget.style.transition = "background 3s ease"
+      this.skyTarget.style.background =
+        "linear-gradient(180deg, #1a2a3a 0%, #2a3a4a 30%, #3a4a3a 60%, #1a1a12 100%)"
+    }, 800)
+
+    // Start grass growth
+    this.growStart = performance.now() + 800
+    setTimeout(() => this.enterGarden(), 3500)
+  }
+
+  enterGarden() {
+    this.phase = GARDEN
+    this.element.classList.add("cursor-none")
+    this.handTarget.style.opacity = "1"
+
+    // Show hint
+    setTimeout(() => this.hintTarget.classList.replace("text-white/0", "text-white/35"), 300)
+
+    // Show for-user subtitle
+    if (this.hasForUserTarget) {
+      this.forUserTarget.classList.replace("text-white/0", "text-white/40")
+    }
+  }
+
+  // ─── THREE.JS SCENE ───
+
   initScene() {
-    const canvas = this.canvasTarget
-    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false })
+    const w = window.innerWidth
+    const h = window.innerHeight
+
+    this.renderer = new THREE.WebGLRenderer({
+      canvas: this.canvasTarget,
+      antialias: true,
+      alpha: true,
+    })
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2))
-    this.renderer.setSize(window.innerWidth, window.innerHeight)
-    this.renderer.setClearColor(0x0a0a0a)
+    this.renderer.setSize(w, h)
+    this.renderer.setClearColor(0x000000, 0)
+    this.renderer.shadowMap.enabled = true
+    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap
 
     this.scene = new THREE.Scene()
-    this.scene.fog = new THREE.Fog(0x0a0a0a, 8, 20)
+    this.scene.fog = new THREE.FogExp2(0x0a0a12, 0.08)
 
-    this.camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 50)
-    this.camera.position.set(0, 1.5, 5)
-    this.camera.lookAt(0, 0.3, 0)
+    this.camera = new THREE.PerspectiveCamera(45, w / h, 0.1, 50)
+    this.camera.position.set(0, 2.5, 4.5)
+    this.camera.lookAt(0, 0, 0)
 
-    // Lighting: dramatic, museum-like
-    const ambient = new THREE.AmbientLight(0x333344, 0.5)
-    this.scene.add(ambient)
+    // Warm sun from above-front
+    const sun = new THREE.DirectionalLight(0xffeedd, 4)
+    sun.position.set(2, 8, 4)
+    sun.castShadow = true
+    sun.shadow.mapSize.set(512, 512)
+    sun.shadow.camera.near = 1
+    sun.shadow.camera.far = 20
+    sun.shadow.camera.left = -3
+    sun.shadow.camera.right = 3
+    sun.shadow.camera.top = 3
+    sun.shadow.camera.bottom = -3
+    this.scene.add(sun)
 
-    const spot = new THREE.SpotLight(0xffeedd, 2, 15, Math.PI / 5, 0.5)
-    spot.position.set(2, 5, 3)
-    spot.target.position.set(0, 0, 0)
+    // Spotlight for dramatic focus
+    const spot = new THREE.SpotLight(0xfff5e6, 150, 15, Math.PI / 5, 0.7)
+    spot.position.set(0, 7, 2)
     this.scene.add(spot)
-    this.scene.add(spot.target)
 
-    const rim = new THREE.PointLight(0x4488ff, 0.3, 10)
-    rim.position.set(-3, 2, -2)
+    // Ambient
+    this.scene.add(new THREE.AmbientLight(0x445566, 1.5))
+
+    // Rim
+    const rim = new THREE.PointLight(0x6699cc, 20, 10)
+    rim.position.set(-3, 1.5, -2)
     this.scene.add(rim)
 
-    // Ground plane
+    // Ground
     const ground = new THREE.Mesh(
-      new THREE.PlaneGeometry(20, 20),
-      new THREE.MeshStandardMaterial({ color: 0x111111, roughness: 0.9 })
+      new THREE.CircleGeometry(8, 32),
+      new THREE.MeshStandardMaterial({ color: 0x1a1a14, roughness: 1 })
     )
     ground.rotation.x = -Math.PI / 2
     ground.position.y = -0.01
+    ground.receiveShadow = true
     this.scene.add(ground)
   }
 
   initGrass() {
-    // Procedural grass: many thin blades using instanced mesh
-    const bladeCount = 800
-    const patchRadius = 1.2
+    const count = 1500
+    this.patchRadius = 1.2
 
-    const bladeGeo = new THREE.BufferGeometry()
-    // Simple blade shape: a narrow triangle
-    const vertices = new Float32Array([
-      -0.015, 0, 0,
-       0.015, 0, 0,
-       0.0,   0.25, 0,
+    // Tapered blade geometry
+    const geo = new THREE.BufferGeometry()
+    const verts = new Float32Array([
+      -0.018, 0, 0,   0.018, 0, 0,   0.004, 0.35, 0,
+      -0.018, 0, 0,   0.004, 0.35, 0, -0.004, 0.35, 0,
     ])
-    bladeGeo.setAttribute("position", new THREE.BufferAttribute(vertices, 3))
-    bladeGeo.computeVertexNormals()
+    geo.setAttribute("position", new THREE.BufferAttribute(verts, 3))
+    geo.computeVertexNormals()
 
-    const bladeMat = new THREE.MeshStandardMaterial({
-      color: 0x2d6a1e,
-      roughness: 0.8,
+    const mat = new THREE.MeshStandardMaterial({
+      color: 0x3a9a2a,
+      roughness: 0.7,
       side: THREE.DoubleSide,
     })
 
-    this.grassMesh = new THREE.InstancedMesh(bladeGeo, bladeMat, bladeCount)
-    const dummy = new THREE.Object3D()
-    this.grassData = []
+    this.grass = new THREE.InstancedMesh(geo, mat, count)
+    this.grass.castShadow = true
+    this.blades = []
 
-    for (let i = 0; i < bladeCount; i++) {
+    const obj = new THREE.Object3D()
+    const col = new THREE.Color()
+
+    for (let i = 0; i < count; i++) {
       const angle = Math.random() * Math.PI * 2
-      const r = Math.sqrt(Math.random()) * patchRadius
+      const r = Math.sqrt(Math.random()) * this.patchRadius
       const x = Math.cos(angle) * r
       const z = Math.sin(angle) * r
-      const scale = 0.5 + Math.random() * 1.0
+      const height = 0.5 + Math.random() * 1.4
       const rotY = Math.random() * Math.PI
+      const dist = Math.sqrt(x * x + z * z)
 
-      dummy.position.set(x, 0, z)
-      dummy.rotation.set(0, rotY, 0)
-      dummy.scale.set(1, scale, 1)
-      dummy.updateMatrix()
-      this.grassMesh.setMatrixAt(i, dummy.matrix)
+      // Start at 0 scale for growth animation
+      obj.position.set(x, 0, z)
+      obj.rotation.set(0, rotY, 0)
+      obj.scale.set(1, 0.001, 1)
+      obj.updateMatrix()
+      this.grass.setMatrixAt(i, obj.matrix)
 
-      // Vary color slightly
-      const green = 0.25 + Math.random() * 0.2
-      this.grassMesh.setColorAt(i, new THREE.Color(0.1, green, 0.05 + Math.random() * 0.05))
+      // Natural color variation
+      const g = 0.35 + Math.random() * 0.3
+      const rb = 0.06 + Math.random() * 0.06
+      col.setRGB(rb, g, rb * 0.6)
+      this.grass.setColorAt(i, col)
 
-      this.grassData.push({ x, z, scale, rotY, baseSwing: Math.random() * Math.PI * 2 })
+      this.blades.push({
+        x, z, height, rotY, dist,
+        phase: Math.random() * Math.PI * 2,
+        growDelay: (dist / this.patchRadius) * 1.2,
+        currentHeight: 0,
+      })
     }
 
-    this.grassMesh.instanceColor.needsUpdate = true
-    this.scene.add(this.grassMesh)
+    this.grass.instanceMatrix.needsUpdate = true
+    if (this.grass.instanceColor) this.grass.instanceColor.needsUpdate = true
+    this.scene.add(this.grass)
 
-    // Small dirt mound under the grass
-    const mound = new THREE.Mesh(
-      new THREE.SphereGeometry(patchRadius, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2),
-      new THREE.MeshStandardMaterial({ color: 0x3d2b1f, roughness: 1.0 })
+    // Soil mound
+    const soil = new THREE.Mesh(
+      new THREE.SphereGeometry(this.patchRadius * 1.15, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2),
+      new THREE.MeshStandardMaterial({ color: 0x3d2b1f, roughness: 1 })
     )
-    mound.scale.y = 0.15
-    this.scene.add(mound)
+    soil.scale.y = 0.1
+    soil.receiveShadow = true
+    this.scene.add(soil)
   }
 
-  initHand() {
-    // Stylized low-poly hand: a flattened box for palm + cylinders for fingers
-    this.handGroup = new THREE.Group()
+  initParticles() {
+    const count = 40
+    this.particleData = []
 
-    const skinMat = new THREE.MeshStandardMaterial({ color: 0xd4a574, roughness: 0.7 })
+    const positions = new Float32Array(count * 3)
+    for (let i = 0; i < count; i++) {
+      positions[i * 3] = (Math.random() - 0.5) * 1.5
+      positions[i * 3 + 1] = -1 // hidden below
+      positions[i * 3 + 2] = (Math.random() - 0.5) * 1.5
+      this.particleData.push({
+        vx: (Math.random() - 0.5) * 0.015,
+        vy: 0.008 + Math.random() * 0.015,
+        vz: (Math.random() - 0.5) * 0.015,
+      })
+    }
 
-    // Palm
-    const palm = new THREE.Mesh(
-      new THREE.BoxGeometry(0.35, 0.08, 0.4),
-      skinMat
-    )
-    palm.position.y = 0
-    this.handGroup.add(palm)
+    const geo = new THREE.BufferGeometry()
+    geo.setAttribute("position", new THREE.BufferAttribute(positions, 3))
 
-    // Fingers
-    const fingerPositions = [
-      { x: -0.12, z: -0.25, len: 0.28 },
-      { x: -0.04, z: -0.28, len: 0.32 },
-      { x: 0.04, z: -0.27, len: 0.30 },
-      { x: 0.12, z: -0.24, len: 0.26 },
-    ]
-
-    fingerPositions.forEach(f => {
-      const finger = new THREE.Mesh(
-        new THREE.CapsuleGeometry(0.025, f.len, 4, 8),
-        skinMat
-      )
-      finger.position.set(f.x, 0, f.z - f.len / 2)
-      finger.rotation.x = Math.PI / 2
-      this.handGroup.add(finger)
+    this.particleMat = new THREE.PointsMaterial({
+      color: 0xbbff88,
+      size: 0.04,
+      transparent: true,
+      opacity: 0,
+      sizeAttenuation: true,
     })
 
-    // Thumb
-    const thumb = new THREE.Mesh(
-      new THREE.CapsuleGeometry(0.028, 0.18, 4, 8),
-      skinMat
-    )
-    thumb.position.set(-0.22, 0, -0.08)
-    thumb.rotation.set(Math.PI / 2, 0, Math.PI / 5)
-    this.handGroup.add(thumb)
-
-    // Position hand reaching from top-right
-    this.handGroup.position.set(1.2, 2.8, 0)
-    this.handGroup.rotation.set(0.3, 0, -0.2)
-    this.handRestY = 2.8
-    this.handTouchY = 0.35
-
-    this.scene.add(this.handGroup)
+    this.particles = new THREE.Points(geo, this.particleMat)
+    this.scene.add(this.particles)
   }
 
-  bindEvents() {
-    this._onMouseMove = this.onMouseMove.bind(this)
-    this._onTouchMove = this.onTouchMove.bind(this)
-    this._onClick = this.onClick.bind(this)
-    this._onResize = this.onResize.bind(this)
+  // ─── EVENTS ───
 
-    window.addEventListener("mousemove", this._onMouseMove)
-    window.addEventListener("touchmove", this._onTouchMove, { passive: true })
-    this.canvasTarget.addEventListener("click", this._onClick)
-    this.canvasTarget.addEventListener("touchend", this._onClick)
+  bindEvents() {
+    this._onMove = (e) => {
+      const pt = e.touches ? e.touches[0] : e
+      this.mouseX = pt.clientX
+      this.mouseY = pt.clientY
+    }
+
+    this._onDown = (e) => {
+      if (this.phase !== GARDEN) return
+      const pt = e.touches ? e.touches[0] : e
+      this.mouseX = pt.clientX
+      this.mouseY = pt.clientY
+      this.phase = TOUCHED
+      this.touchTime = performance.now()
+      this.emitParticles()
+
+      // Hand squish
+      const span = this.handTarget.querySelector("span")
+      span.style.transform = "scaleX(-1) rotate(30deg) scale(1.3)"
+      setTimeout(() => { span.style.transform = "scaleX(-1) rotate(30deg) scale(1)" }, 250)
+    }
+
+    this._onResize = () => {
+      this.camera.aspect = window.innerWidth / window.innerHeight
+      this.camera.updateProjectionMatrix()
+      this.renderer.setSize(window.innerWidth, window.innerHeight)
+    }
+
+    window.addEventListener("mousemove", this._onMove)
+    window.addEventListener("touchmove", this._onMove, { passive: true })
+    this.canvasTarget.addEventListener("mousedown", this._onDown)
+    this.canvasTarget.addEventListener("touchstart", this._onDown, { passive: true })
     window.addEventListener("resize", this._onResize)
   }
 
   unbindEvents() {
-    window.removeEventListener("mousemove", this._onMouseMove)
-    window.removeEventListener("touchmove", this._onTouchMove)
-    this.canvasTarget.removeEventListener("click", this._onClick)
-    this.canvasTarget.removeEventListener("touchend", this._onClick)
+    window.removeEventListener("mousemove", this._onMove)
+    window.removeEventListener("touchmove", this._onMove)
+    this.canvasTarget.removeEventListener("mousedown", this._onDown)
+    this.canvasTarget.removeEventListener("touchstart", this._onDown)
     window.removeEventListener("resize", this._onResize)
   }
 
-  onMouseMove(e) {
-    this.mouse.x = (e.clientX / window.innerWidth) * 2 - 1
-    this.mouse.y = (e.clientY / window.innerHeight) * 2 - 1
-  }
-
-  onTouchMove(e) {
-    if (e.touches.length > 0) {
-      this.mouse.x = (e.touches[0].clientX / window.innerWidth) * 2 - 1
-      this.mouse.y = (e.touches[0].clientY / window.innerHeight) * 2 - 1
+  emitParticles() {
+    const pos = this.particles.geometry.attributes.position
+    for (let i = 0; i < this.particleData.length; i++) {
+      pos.array[i * 3] = (Math.random() - 0.5) * 0.8
+      pos.array[i * 3 + 1] = Math.random() * 0.3
+      pos.array[i * 3 + 2] = (Math.random() - 0.5) * 0.8
     }
+    pos.needsUpdate = true
+    this.particleMat.opacity = 0.8
+    this.particleStart = performance.now()
   }
 
-  onClick() {
-    if (this.touched) return
-    this.touched = true
-    this.touchStartTime = performance.now()
-  }
-
-  onResize() {
-    this.camera.aspect = window.innerWidth / window.innerHeight
-    this.camera.updateProjectionMatrix()
-    this.renderer.setSize(window.innerWidth, window.innerHeight)
-  }
+  // ─── RENDER LOOP ───
 
   animate() {
     this.animationId = requestAnimationFrame(() => this.animate())
     const time = performance.now() * 0.001
+    const now = performance.now()
 
-    // Camera subtle parallax from mouse
-    this.camera.position.x += (this.mouse.x * 0.3 - this.camera.position.x) * 0.02
-    this.camera.position.y += (1.5 - this.mouse.y * 0.15 - this.camera.position.y) * 0.02
-    this.camera.lookAt(0, 0.3, 0)
-
-    // Animate grass blades swaying
-    const dummy = new THREE.Object3D()
-    const touchActive = this.touched
-    const touchElapsed = touchActive ? (performance.now() - this.touchStartTime) / 1000 : 0
-
-    for (let i = 0; i < this.grassData.length; i++) {
-      const d = this.grassData[i]
-      let swing = Math.sin(time * 1.5 + d.baseSwing) * 0.05
-
-      // Extra sway when touched
-      if (touchActive && touchElapsed < 2) {
-        const dist = Math.sqrt(d.x * d.x + d.z * d.z)
-        const wave = Math.sin(touchElapsed * 8 - dist * 3) * Math.max(0, 1 - touchElapsed) * 0.3
-        swing += wave
-      }
-
-      dummy.position.set(d.x, 0, d.z)
-      dummy.rotation.set(swing, d.rotY, swing * 0.5)
-      dummy.scale.set(1, d.scale, 1)
-      dummy.updateMatrix()
-      this.grassMesh.setMatrixAt(i, dummy.matrix)
+    // Hand cursor follows mouse (garden + touched phases)
+    if (this.phase >= GARDEN) {
+      this.handTarget.style.transform = `translate(${this.mouseX - 24}px, ${this.mouseY - 8}px)`
     }
-    this.grassMesh.instanceMatrix.needsUpdate = true
 
-    // Animate hand
-    if (this.touched) {
-      const t = Math.min(touchElapsed / 0.8, 1)
-      // Ease out cubic
-      const ease = 1 - Math.pow(1 - t, 3)
-      this.handGroup.position.y = this.handRestY + (this.handTouchY - this.handRestY) * ease
-      this.handGroup.position.x = 1.2 + (-0.0 - 1.2) * ease * 0.5
-      this.handGroup.rotation.z = -0.2 + (0.1 - (-0.2)) * ease
+    // Camera
+    const nx = (this.mouseX / window.innerWidth) * 2 - 1
+    const ny = (this.mouseY / window.innerHeight) * 2 - 1
+    this.camera.position.x += (nx * 0.5 - this.camera.position.x) * 0.025
+    this.camera.position.y += (2.5 - ny * 0.25 - this.camera.position.y) * 0.025
+    this.camera.lookAt(0, 0, 0)
 
-      // Show confirmation after hand reaches grass
-      if (t >= 1 && !this.confirmationShown) {
-        this.showConfirmation()
+    // Grass
+    const obj = new THREE.Object3D()
+    const isGrowing = this.phase === GROWING && this.growStart
+    const growElapsed = isGrowing ? (now - this.growStart) / 1000 : 0
+    const touchElapsed = this.phase === TOUCHED ? (now - this.touchTime) / 1000 : 0
+
+    for (let i = 0; i < this.blades.length; i++) {
+      const b = this.blades[i]
+
+      // Growth animation
+      if (isGrowing || this.phase > GROWING) {
+        if (b.currentHeight < b.height) {
+          const gt = Math.max(0, growElapsed - b.growDelay)
+          const progress = Math.min(gt / 0.8, 1)
+          b.currentHeight = b.height * (1 - Math.pow(1 - progress, 3)) // ease-out cubic
+        }
       }
-    } else {
-      // Idle hand bobbing
-      this.handGroup.position.y = this.handRestY + Math.sin(time * 0.8) * 0.05
-      this.handGroup.position.x = 1.2 + this.mouse.x * 0.15
+
+      // Wind sway
+      const wind1 = Math.sin(time * 1.1 + b.phase) * 0.05
+      const wind2 = Math.sin(time * 0.7 + b.phase * 1.3 + b.x * 2) * 0.03
+      let swing = wind1 + wind2
+
+      // Touch ripple
+      if (this.phase === TOUCHED && touchElapsed < 3) {
+        const ripple = Math.sin(touchElapsed * 12 - b.dist * 5)
+          * Math.exp(-touchElapsed * 1.2) * 0.5
+        swing += ripple
+      }
+
+      obj.position.set(b.x, 0, b.z)
+      obj.rotation.set(swing, b.rotY, swing * 0.5)
+      obj.scale.set(1, Math.max(b.currentHeight, 0.001), 1)
+      obj.updateMatrix()
+      this.grass.setMatrixAt(i, obj.matrix)
+    }
+    this.grass.instanceMatrix.needsUpdate = true
+
+    // Particles drift
+    if (this.particleStart) {
+      const pe = (now - this.particleStart) / 1000
+      if (pe < 4) {
+        const pos = this.particles.geometry.attributes.position
+        for (let i = 0; i < this.particleData.length; i++) {
+          const d = this.particleData[i]
+          pos.array[i * 3] += d.vx
+          pos.array[i * 3 + 1] += d.vy
+          pos.array[i * 3 + 2] += d.vz
+        }
+        pos.needsUpdate = true
+        this.particleMat.opacity = Math.max(0, 0.8 - pe * 0.25)
+      } else {
+        this.particleMat.opacity = 0
+      }
+    }
+
+    // Show confirmation
+    if (this.phase === TOUCHED && touchElapsed > 0.8 && !this.shown) {
+      this.showConfirmation()
     }
 
     this.renderer.render(this.scene, this.camera)
   }
 
+  // ─── UI ───
+
   showConfirmation() {
-    this.confirmationShown = true
-    const msg = MESSAGES[Math.floor(Math.random() * MESSAGES.length)]
-    this.messageTarget.textContent = msg
-    this.hintTarget.style.opacity = "0"
+    this.shown = true
+    this.element.classList.remove("cursor-none")
+    this.handTarget.style.opacity = "0"
+
+    this.messageTarget.textContent = MESSAGES[Math.floor(Math.random() * MESSAGES.length)]
+
+    // Pick 3 random stats
+    const shuffled = [...STATS].sort(() => Math.random() - 0.5).slice(0, 3)
+    this.statsTarget.innerHTML = shuffled.map(s =>
+      `<p class="stat-line text-white/40 text-xs md:text-sm tracking-wider font-mono">${s}</p>`
+    ).join("")
+
+    this.hintTarget.classList.replace("text-white/35", "text-white/0")
 
     setTimeout(() => {
       this.confirmationTarget.style.opacity = "1"
       this.confirmationTarget.classList.remove("pointer-events-none")
-    }, 300)
+    }, 100)
+
+    setTimeout(() => { this.statsTarget.style.opacity = "1" }, 400)
   }
 
   copyLink() {
@@ -311,19 +482,22 @@ export default class extends Controller {
       this.copiedTarget.style.opacity = "1"
       setTimeout(() => { this.copiedTarget.style.opacity = "0" }, 2000)
     }).catch(() => {
-      // Fallback: select text
       prompt("Copy this link:", url)
     })
   }
 
   fallbackTouch() {
     const msg = MESSAGES[Math.floor(Math.random() * MESSAGES.length)]
+    const stats = [...STATS].sort(() => Math.random() - 0.5).slice(0, 3)
     this.fallbackTarget.innerHTML = `
-      <p class="text-4xl mb-4">🌿</p>
-      <p class="text-white text-2xl mb-2">${msg}</p>
-      <p class="text-white/50 text-sm mb-6">you did it. you're free now.</p>
-      <button data-action="click->grass-scene#copyLink" class="px-6 py-3 bg-white/10 hover:bg-white/20 border border-white/20 rounded-full text-sm tracking-wide transition-all cursor-pointer">
-        copy link &middot; send to a friend
+      <p class="text-5xl mb-6">🌿</p>
+      <p class="text-white text-2xl mb-3">${msg}</p>
+      <div class="flex flex-col items-center gap-1 mb-6">
+        ${stats.map(s => `<p class="stat-line text-white/40 text-xs font-mono tracking-wider">${s}</p>`).join("")}
+      </div>
+      <p class="text-white/30 text-xs mb-6 tracking-widest">you did it. you're free now.</p>
+      <button data-action="click->grass-scene#copyLink" class="cursor-pointer px-6 py-3 bg-white/10 hover:bg-white/20 border border-white/15 rounded-full text-sm tracking-wide transition-all">
+        copy link · send to a friend
       </button>
       <p data-grass-scene-target="copied" class="text-white/30 text-xs mt-3 opacity-0 transition-opacity duration-300">copied!</p>
     `
