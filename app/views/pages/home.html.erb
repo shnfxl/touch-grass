@@ -1,0 +1,49 @@
+<div data-controller="grass-scene"
+     data-grass-scene-for-user-value="<%= @for_user %>"
+     class="relative w-full h-full">
+
+  <%# Three.js canvas mount point %>
+  <canvas data-grass-scene-target="canvas" class="block w-full h-full"></canvas>
+
+  <%# Subtitle for ?for=username %>
+  <% if @for_user.present? %>
+    <p class="absolute top-6 left-1/2 -translate-x-1/2 text-white/50 text-sm tracking-wide font-light pointer-events-none">
+      this was sent to <span class="text-white/80"><%= sanitize @for_user %></span> with care
+    </p>
+  <% end %>
+
+  <%# Instruction hint %>
+  <p data-grass-scene-target="hint"
+     class="absolute bottom-24 left-1/2 -translate-x-1/2 text-white/40 text-sm tracking-widest uppercase pointer-events-none transition-opacity duration-700">
+    tap to touch grass
+  </p>
+
+  <%# Confirmation message (hidden until touch) %>
+  <div data-grass-scene-target="confirmation"
+       class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none opacity-0 transition-opacity duration-700">
+    <p data-grass-scene-target="message" class="text-3xl md:text-5xl font-bold tracking-tight mb-4"></p>
+    <p class="text-white/50 text-sm mb-8">you did it. you're free now.</p>
+    <button data-action="click->grass-scene#copyLink"
+            data-grass-scene-target="shareBtn"
+            class="pointer-events-auto px-6 py-3 bg-white/10 hover:bg-white/20 border border-white/20 rounded-full text-sm tracking-wide transition-all duration-300 cursor-pointer">
+      copy link &middot; send to a friend
+    </button>
+    <p data-grass-scene-target="copied" class="text-white/30 text-xs mt-3 opacity-0 transition-opacity duration-300">copied!</p>
+  </div>
+
+  <%# WebGL fallback %>
+  <noscript>
+    <div class="absolute inset-0 flex items-center justify-center bg-black">
+      <p class="text-white text-xl">You need JavaScript to touch grass. The irony.</p>
+    </div>
+  </noscript>
+  <div data-grass-scene-target="fallback" class="hidden absolute inset-0 flex flex-col items-center justify-center bg-black">
+    <p class="text-4xl mb-4">🌿</p>
+    <p class="text-white text-xl mb-2">your device can't render grass</p>
+    <p class="text-white/50 text-sm mb-6">but we'll count it anyway</p>
+    <button data-action="click->grass-scene#fallbackTouch"
+            class="px-6 py-3 bg-green-800 hover:bg-green-700 rounded-full text-sm tracking-wide transition-colors cursor-pointer">
+      touch grass anyway
+    </button>
+  </div>
+</div>
