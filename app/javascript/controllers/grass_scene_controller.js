@@ -29,7 +29,7 @@ const STATS = [
 
 export default class extends Controller {
   static targets = [
-    "canvas", "sky", "intro", "introTitle", "leftHand", "rightHand",
+    "canvas", "sky", "stars", "intro", "introTitle", "leftHand", "rightHand",
     "sprout", "introHint", "flash", "hand", "soundBtn", "soundIcon",
     "forUser", "hint", "confirmation", "message", "stats", "tweetBtn",
     "copied", "fallback"
@@ -54,6 +54,7 @@ export default class extends Controller {
       this.initParticles()
       this.initAmbientParticles()
       this.initAudio()
+      this.generateStars()
       this.bindEvents()
       this.startIntro()
       this.animate()
@@ -174,6 +175,28 @@ export default class extends Controller {
     }
   }
 
+  // ─── STARS ───
+
+  generateStars() {
+    const container = this.starsTarget
+    const count = 60
+    for (let i = 0; i < count; i++) {
+      const star = document.createElement("div")
+      star.className = "star"
+      star.style.left = `${Math.random() * 100}%`
+      star.style.top = `${Math.random() * 60}%`
+      star.style.setProperty("--duration", `${2 + Math.random() * 4}s`)
+      star.style.setProperty("--delay", `${Math.random() * 3}s`)
+      star.style.setProperty("--min-opacity", `${0.05 + Math.random() * 0.1}`)
+      star.style.setProperty("--max-opacity", `${0.3 + Math.random() * 0.4}`)
+      if (Math.random() > 0.8) {
+        star.style.width = "3px"
+        star.style.height = "3px"
+      }
+      container.appendChild(star)
+    }
+  }
+
   // ─── INTRO SEQUENCE ───
 
   startIntro() {
@@ -218,8 +241,12 @@ export default class extends Controller {
       this.skyTarget.style.transition = "background 3s ease"
       this.skyTarget.style.background =
         "linear-gradient(180deg, #1a2a3a 0%, #2a3a4a 30%, #3a4a3a 60%, #1a1a12 100%)"
+      // Fade stars as sky warms
+      this.starsTarget.style.opacity = "0.15"
     }, 800)
 
+    // Camera zoom target during growth
+    this.cameraZoomTarget = 3.5
     this.growStart = performance.now() + 800
     setTimeout(() => this.enterGarden(), 3500)
   }
@@ -472,9 +499,13 @@ export default class extends Controller {
       this.mouseY = pt.clientY
       this.phase = TOUCHED
       this.touchTime = performance.now()
+      this.shakeTime = performance.now()
       this.emitParticles()
       this.playGrassRustle()
       this.stopAmbientWind()
+
+      // Haptic feedback on mobile
+      if (navigator.vibrate) navigator.vibrate(30)
 
       const span = this.handTarget.querySelector("span")
       span.style.transform = "scaleX(-1) rotate(30deg) scale(1.3)"
@@ -526,11 +557,27 @@ export default class extends Controller {
       this.handTarget.style.transform = `translate(${this.mouseX - 24}px, ${this.mouseY - 8}px)`
     }
 
-    // Camera parallax
+    // Camera parallax + zoom + shake
     const nx = (this.mouseX / window.innerWidth) * 2 - 1
     const ny = (this.mouseY / window.innerHeight) * 2 - 1
+
+    // Smooth zoom during growth phase
+    const targetZ = this.cameraZoomTarget || 4.5
+    this.camera.position.z += (targetZ - this.camera.position.z) * 0.02
+
     this.camera.position.x += (nx * 0.5 - this.camera.position.x) * 0.025
     this.camera.position.y += (2.5 - ny * 0.25 - this.camera.position.y) * 0.025
+
+    // Screen shake on touch
+    if (this.shakeTime) {
+      const shakeElapsed = (now - this.shakeTime) / 1000
+      if (shakeElapsed < 0.4) {
+        const intensity = Math.exp(-shakeElapsed * 8) * 0.06
+        this.camera.position.x += (Math.random() - 0.5) * intensity
+        this.camera.position.y += (Math.random() - 0.5) * intensity
+      }
+    }
+
     this.camera.lookAt(0, 0, 0)
 
     // Grass

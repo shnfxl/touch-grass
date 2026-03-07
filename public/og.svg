@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" width="1200" height="630">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="50%" r="70%">
+      <stop offset="0%" stop-color="#0d0d1a"/>
+      <stop offset="100%" stop-color="#000000"/>
+    </radialGradient>
+    <radialGradient id="glow" cx="50%" cy="50%" r="30%">
+      <stop offset="0%" stop-color="rgba(80,200,80,0.15)"/>
+      <stop offset="100%" stop-color="transparent"/>
+    </radialGradient>
+  </defs>
+  <rect width="1200" height="630" fill="url(#bg)"/>
+  <rect width="1200" height="630" fill="url(#glow)"/>
+  <text x="600" y="240" text-anchor="middle" font-family="Georgia, serif" font-size="42" fill="rgba(255,255,255,0.5)" letter-spacing="12">TOUCH GRASS</text>
+  <text x="440" y="370" text-anchor="middle" font-size="100">👉</text>
+  <text x="600" y="370" text-anchor="middle" font-size="72">🌱</text>
+  <text x="760" y="370" text-anchor="middle" font-size="100" transform="translate(1520, 0) scale(-1, 1)">👉</text>
+  <text x="600" y="480" text-anchor="middle" font-family="Georgia, serif" font-size="20" fill="rgba(255,255,255,0.25)" letter-spacing="6">touchgrass.gdn</text>
+</svg>

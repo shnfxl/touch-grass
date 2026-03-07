@@ -14,6 +14,11 @@ canvas {
   touch-action: none;
 }
 
+/* Display font */
+.font-display {
+  font-family: 'Playfair Display', Georgia, serif;
+}
+
 /* Sprout glow pulse */
 .sprout-glow {
   filter: drop-shadow(0 0 8px rgba(100, 220, 100, 0.6));
@@ -37,4 +42,25 @@ canvas {
 
 @keyframes stat-in {
   to { opacity: 1; transform: translateY(0); }
+}
+
+/* Vignette overlay */
+.vignette {
+  background: radial-gradient(ellipse at center, transparent 50%, rgba(0,0,0,0.6) 100%);
+}
+
+/* Star twinkle */
+.star {
+  position: absolute;
+  width: 2px;
+  height: 2px;
+  background: white;
+  border-radius: 50%;
+  animation: twinkle var(--duration, 3s) ease-in-out infinite;
+  animation-delay: var(--delay, 0s);
+}
+
+@keyframes twinkle {
+  0%, 100% { opacity: var(--min-opacity, 0.1); }
+  50% { opacity: var(--max-opacity, 0.6); }
 }

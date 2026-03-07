@@ -8,12 +8,18 @@
     <meta property="og:description" content="Someone thinks you need to touch grass.">
     <meta property="og:type" content="website">
     <meta property="og:url" content="<%= request.original_url %>">
-    <meta name="twitter:card" content="summary">
+    <meta property="og:image" content="<%= request.base_url %>/og.svg">
+    <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="Touch Grass">
     <meta name="twitter:description" content="Someone thinks you need to touch grass.">
+    <meta name="twitter:image" content="<%= request.base_url %>/og.svg">
     <meta name="mobile-web-app-capable" content="yes">
+    <meta name="theme-color" content="#000000">
     <link rel="icon" href="/icon.svg" type="image/svg+xml">
     <link rel="apple-touch-icon" href="/icon.svg">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
     <%= csrf_meta_tags %>
     <%= csp_meta_tag %>
     <%= stylesheet_link_tag :app, "data-turbo-track": "reload" %>
