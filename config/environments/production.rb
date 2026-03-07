@@ -55,11 +55,10 @@ Rails.application.configure do
   # Only use :id for inspections in production.
   config.active_record.attributes_for_inspect = [ :id ]
 
-  # Allowed hosts
-  config.hosts = [
-    "touchgrass.gdn",
-    "www.touchgrass.gdn",
-    "localhost",
-  ]
+  # Allowed hosts (comma-separated via RAILS_ALLOWED_HOSTS).
+  config.hosts = ENV.fetch("RAILS_ALLOWED_HOSTS", "touchgrass.gdn,www.touchgrass.gdn,localhost")
+                    .split(",")
+                    .map(&:strip)
+                    .reject(&:empty?)
   config.host_authorization = { exclude: ->(request) { request.path == "/up" } }
 end

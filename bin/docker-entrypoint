@@ -1,8 +1,12 @@
 #!/bin/bash -e
 
-# If running the rails server then create or migrate existing database
-if [ "${@: -2:1}" == "./bin/rails" ] && [ "${@: -1:1}" == "server" ]; then
-  ./bin/rails db:prepare
+# If starting the app server in production, ensure DB exists and migrations are applied.
+if [ "${RAILS_ENV}" = "production" ] && [ "${SKIP_DB_PREPARE:-0}" != "1" ]; then
+  if { [ "${1:-}" = "./bin/rails" ] && [ "${2:-}" = "server" ]; } || \
+     { [ "${1:-}" = "bundle" ] && [ "${2:-}" = "exec" ] && [ "${3:-}" = "puma" ]; } || \
+     { [ "${1:-}" = "puma" ]; }; then
+    ./bin/rails db:prepare
+  fi
 fi
 
 exec "${@}"

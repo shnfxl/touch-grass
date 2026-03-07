@@ -1,6 +1,7 @@
 services:
   web:
     build: .
+    command: bundle exec puma -C config/puma.rb
     restart: always
     ports:
       - "127.0.0.1:3001:3000"
@@ -9,6 +10,9 @@ services:
       RAILS_MASTER_KEY: ${RAILS_MASTER_KEY}
       RAILS_LOG_TO_STDOUT: "true"
       RAILS_SERVE_STATIC_FILES: "true"
+      RAILS_ALLOWED_HOSTS: ${RAILS_ALLOWED_HOSTS:-touchgrass.gdn,www.touchgrass.gdn,localhost}
+      RAILS_MAX_THREADS: ${RAILS_MAX_THREADS:-5}
+      WEB_CONCURRENCY: ${WEB_CONCURRENCY:-1}
     volumes:
       - db_data:/rails/storage
     healthcheck:

@@ -42,6 +42,50 @@ Works on any standard Rails host. Optimized for:
 RAILS_ENV=production bin/rails assets:precompile
 ```
 
+### Hetzner + Namecheap (this repo)
+
+1. Provision a Hetzner Ubuntu server and install Docker + Docker Compose plugin + Nginx + Certbot.
+2. Copy env file and set secrets:
+```bash
+cp .env.example .env
+# set RAILS_MASTER_KEY and adjust host/thread values if needed
+```
+3. Start app container:
+```bash
+docker compose up -d --build
+```
+4. Before DNS/SSL is ready, use `nginx-initial.conf`:
+```bash
+sudo cp nginx-initial.conf /etc/nginx/sites-available/touchgrass
+sudo ln -sf /etc/nginx/sites-available/touchgrass /etc/nginx/sites-enabled/touchgrass
+sudo nginx -t && sudo systemctl reload nginx
+```
+5. In Namecheap:
+   - Set nameservers correctly (Namecheap BasicDNS or Hetzner DNS, pick one authority).
+   - Add `A` records for `@` and `www` to your Hetzner server IP.
+6. After DNS resolves publicly:
+```bash
+dig @1.1.1.1 NS touchgrass.gdn +short
+dig @1.1.1.1 A touchgrass.gdn +short
+```
+7. Issue SSL and switch to `nginx.conf`:
+```bash
+sudo certbot --nginx -d touchgrass.gdn -d www.touchgrass.gdn
+sudo cp nginx.conf /etc/nginx/sites-available/touchgrass
+sudo nginx -t && sudo systemctl reload nginx
+```
+8. Verify:
+```bash
+curl -I https://touchgrass.gdn
+curl -fsS https://touchgrass.gdn/up
+```
+
+Automated helper:
+```bash
+script/deploy.sh deploy root@<hetzner-ip>
+CERTBOT_EMAIL=you@example.com script/deploy.sh enable-ssl root@<hetzner-ip> touchgrass.gdn www.touchgrass.gdn
+```
+
 ## Requirements
 
 - Ruby 3.3+

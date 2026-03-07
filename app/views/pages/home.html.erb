@@ -19,8 +19,11 @@
 
   <%# ===== INTRO OVERLAY ===== %>
   <div data-grass-scene-target="intro"
-       data-action="click->grass-scene#triggerTouch touchstart->grass-scene#triggerTouch"
+       data-action="click->grass-scene#triggerTouch touchstart->grass-scene#triggerTouch keydown.enter->grass-scene#triggerTouch keydown.space->grass-scene#triggerTouch"
        class="absolute inset-0 z-30 flex flex-col items-center justify-center cursor-pointer"
+       role="button"
+       tabindex="0"
+       aria-label="Start and touch grass"
        style="background: radial-gradient(ellipse at center, #0d0d1a 0%, #000000 70%);">
 
     <p data-grass-scene-target="introTitle"
@@ -34,47 +37,21 @@
       <div data-grass-scene-target="leftHand"
            class="absolute opacity-0 transition-all duration-[1500ms] ease-out"
            style="right: 50%; transform: translateX(-60px); margin-right: 10px;">
-        <svg viewBox="0 0 280 120" class="w-48 md:w-64 h-auto drop-shadow-[0_0_20px_rgba(255,220,180,0.15)]" fill="none">
-          <%# Forearm flowing into hand, index finger extended %>
-          <path d="M0,70 C30,68 60,62 90,55 C100,52 110,48 120,42 L130,38 C135,36 140,33 148,28
-                   C152,25 156,20 162,14 C166,10 170,7 174,6 C178,5 181,6 183,9 C184,12 183,16 180,22
-                   C176,30 172,36 168,40
-                   C172,38 176,34 180,32 C184,30 188,30 190,33 C191,36 190,40 186,46
-                   C182,42 178,40 175,41 C180,39 184,38 187,40 C189,42 189,46 186,50
-                   C182,46 178,44 175,45 C179,44 182,44 184,46 C186,48 185,52 182,55
-                   L168,52 C165,56 158,60 148,62 C138,64 128,66 110,68
-                   C90,71 60,73 30,74 L0,76 Z"
-                fill="rgba(255,235,215,0.85)" />
-        </svg>
+        <span class="intro-hand intro-hand-left" role="img" aria-label="right hand pointing">👉</span>
       </div>
 
       <%# Sprout in the sacred gap %>
       <div data-grass-scene-target="sprout"
            class="relative z-10 opacity-0 transition-all duration-700 sprout-glow"
            style="margin: 0 -4px;">
-        <svg viewBox="0 0 24 40" class="w-5 md:w-6 h-auto">
-          <path d="M12,38 C12,38 12,20 12,15 C12,10 8,5 4,3 C8,6 10,10 11,15 C9,8 5,4 2,2 C6,5 9,10 11,16
-                   L11,15 C11,10 14,5 18,2 C15,5 13,9 12,14 C14,8 17,4 20,2 C17,5 14,10 13,16 L12,38Z"
-                fill="rgba(100,210,100,0.9)" />
-          <circle cx="12" cy="38" r="1.5" fill="rgba(80,160,80,0.6)" />
-        </svg>
+        <span class="intro-grass" role="img" aria-label="grass">🌿</span>
       </div>
 
       <%# Adam's hand (right) — relaxed, limp, reaching left %>
       <div data-grass-scene-target="rightHand"
            class="absolute opacity-0 transition-all duration-[1500ms] ease-out"
            style="left: 50%; transform: translateX(60px); margin-left: 10px;">
-        <svg viewBox="0 0 280 120" class="w-48 md:w-64 h-auto drop-shadow-[0_0_20px_rgba(255,220,180,0.15)]" fill="none">
-          <%# Mirrored, slightly drooped — Adam's lazy reach %>
-          <path d="M280,76 C250,74 220,73 190,71 C172,68 162,66 152,64 C142,62 135,60 132,56
-                   L118,55 C115,52 114,48 116,46 C118,44 121,44 125,45
-                   C122,44 118,46 114,50 C111,46 110,42 112,40 C114,38 118,39 122,42
-                   C118,40 114,38 110,33 C108,30 112,28 116,30 C120,32 124,36 128,40
-                   C132,36 128,30 124,22 C120,16 119,12 120,9 C122,6 125,5 128,6
-                   C132,7 136,10 140,14 C146,20 150,25 155,28 C160,32 165,35 170,38
-                   L180,42 C190,48 200,52 210,55 C240,62 260,68 280,70 Z"
-                fill="rgba(255,235,215,0.7)" />
-        </svg>
+        <span class="intro-hand intro-hand-right" role="img" aria-label="left hand pointing">👈</span>
       </div>
 
       <%# Warm glow between the fingers %>
@@ -106,7 +83,9 @@
   <%# Sound toggle %>
   <button data-grass-scene-target="soundBtn"
           data-action="click->grass-scene#toggleSound"
+          type="button"
           class="absolute top-4 right-4 z-20 w-10 h-10 flex items-center justify-center rounded-full bg-white/5 hover:bg-white/10 border border-white/10 transition-all opacity-0 cursor-pointer text-sm"
+          aria-label="Toggle sound"
           title="Toggle sound">
     <span data-grass-scene-target="soundIcon">🔇</span>
   </button>
@@ -145,6 +124,7 @@
         post
       </a>
       <button data-action="click->grass-scene#copyLink"
+              type="button"
               class="pointer-events-auto cursor-pointer px-5 py-2.5 bg-white/10 hover:bg-white/20 backdrop-blur-sm border border-white/15 rounded-full text-sm tracking-wide transition-all duration-300 hover:scale-105">
         copy link
       </button>
@@ -156,6 +136,7 @@
 
     <%# Reset button %>
     <button data-action="click->grass-scene#reset"
+            type="button"
             class="pointer-events-auto cursor-pointer mt-4 text-white/20 hover:text-white/40 text-xs tracking-widest uppercase transition-colors">
       touch grass again
     </button>
@@ -180,6 +161,7 @@
     <p class="text-white text-xl mb-2 font-display italic">your device can't render grass</p>
     <p class="text-white/50 text-sm mb-6">but we'll count it anyway</p>
     <button data-action="click->grass-scene#fallbackTouch"
+            type="button"
             class="cursor-pointer px-6 py-3 bg-green-800 hover:bg-green-700 rounded-full text-sm tracking-wide transition-colors">
       touch grass anyway
     </button>

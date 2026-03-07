@@ -67,6 +67,8 @@ export default class extends Controller {
 
   disconnect() {
     if (this.animationId) cancelAnimationFrame(this.animationId)
+    this.stopAmbientWind()
+    this.disposeScene()
     if (this.renderer) this.renderer.dispose()
     if (this.audioCtx) this.audioCtx.close()
     this.unbindEvents()
@@ -179,6 +181,7 @@ export default class extends Controller {
 
   generateStars() {
     const container = this.starsTarget
+    container.innerHTML = ""
     const count = 60
     for (let i = 0; i < count; i++) {
       const star = document.createElement("div")
@@ -673,8 +676,7 @@ export default class extends Controller {
     ).join("")
 
     // Set tweet URL
-    const tweetText = encodeURIComponent("I touched grass. 🌱\n\ntouchgrass.gdn")
-    this.tweetBtnTarget.href = `https://x.com/intent/tweet?text=${tweetText}`
+    this.tweetBtnTarget.href = this.tweetHref()
 
     this.hintTarget.classList.replace("text-white/35", "text-white/0")
 
@@ -687,7 +689,7 @@ export default class extends Controller {
   }
 
   copyLink() {
-    const url = window.location.origin + window.location.pathname
+    const url = this.shareUrl()
     navigator.clipboard.writeText(url).then(() => {
       this.copiedTarget.style.opacity = "1"
       setTimeout(() => { this.copiedTarget.style.opacity = "0" }, 2000)
@@ -699,7 +701,7 @@ export default class extends Controller {
   fallbackTouch() {
     const msg = MESSAGES[Math.floor(Math.random() * MESSAGES.length)]
     const stats = [...STATS].sort(() => Math.random() - 0.5).slice(0, 3)
-    const tweetText = encodeURIComponent("I touched grass. 🌱\n\ntouchgrass.gdn")
+    const tweetHref = this.tweetHref()
     this.fallbackTarget.innerHTML = `
       <p class="text-5xl mb-6">🌿</p>
       <p class="text-white text-2xl mb-3">${msg}</p>
@@ -708,7 +710,7 @@ export default class extends Controller {
       </div>
       <p class="text-white/30 text-xs mb-6 tracking-widest">you did it. you're free now.</p>
       <div class="flex items-center gap-3 mb-3">
-        <a href="https://x.com/intent/tweet?text=${tweetText}" target="_blank" rel="noopener"
+        <a href="${tweetHref}" target="_blank" rel="noopener"
            class="cursor-pointer px-5 py-2.5 bg-white/10 hover:bg-white/20 border border-white/15 rounded-full text-sm tracking-wide transition-all flex items-center gap-2">
           <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>
           post
@@ -719,5 +721,34 @@ export default class extends Controller {
       </div>
       <p data-grass-scene-target="copied" class="text-white/30 text-xs mt-3 opacity-0 transition-opacity duration-300">copied!</p>
     `
+  }
+
+  shareUrl() {
+    return `${window.location.origin}${window.location.pathname}${window.location.search}`
+  }
+
+  tweetHref() {
+    const text = encodeURIComponent("I touched grass. 🌱")
+    const url = encodeURIComponent(this.shareUrl())
+    return `https://x.com/intent/tweet?text=${text}&url=${url}`
+  }
+
+  disposeScene() {
+    this.disposeMesh(this.grass)
+    this.disposeMesh(this.particles)
+    this.disposeMesh(this.ambientParticles)
+  }
+
+  disposeMesh(mesh) {
+    if (!mesh) return
+    mesh.geometry?.dispose?.()
+
+    if (Array.isArray(mesh.material)) {
+      mesh.material.forEach((m) => m?.dispose?.())
+    } else {
+      mesh.material?.dispose?.()
+    }
+
+    mesh.parent?.remove(mesh)
   }
 }
