@@ -4,16 +4,45 @@
       <stop offset="0%" stop-color="#0d0d1a"/>
       <stop offset="100%" stop-color="#000000"/>
     </radialGradient>
-    <radialGradient id="glow" cx="50%" cy="50%" r="30%">
-      <stop offset="0%" stop-color="rgba(80,200,80,0.15)"/>
+    <radialGradient id="glow" cx="50%" cy="50%" r="15%">
+      <stop offset="0%" stop-color="rgba(120,220,120,0.2)"/>
       <stop offset="100%" stop-color="transparent"/>
     </radialGradient>
   </defs>
   <rect width="1200" height="630" fill="url(#bg)"/>
   <rect width="1200" height="630" fill="url(#glow)"/>
-  <text x="600" y="240" text-anchor="middle" font-family="Georgia, serif" font-size="42" fill="rgba(255,255,255,0.5)" letter-spacing="12">TOUCH GRASS</text>
-  <text x="440" y="370" text-anchor="middle" font-size="100">👉</text>
-  <text x="600" y="370" text-anchor="middle" font-size="72">🌱</text>
-  <text x="760" y="370" text-anchor="middle" font-size="100" transform="translate(1520, 0) scale(-1, 1)">👉</text>
-  <text x="600" y="480" text-anchor="middle" font-family="Georgia, serif" font-size="20" fill="rgba(255,255,255,0.25)" letter-spacing="6">touchgrass.gdn</text>
+
+  <!-- God's hand (left) -->
+  <g transform="translate(280,280) scale(1.8)">
+    <path d="M0,70 C30,68 60,62 90,55 C100,52 110,48 120,42 L130,38 C135,36 140,33 148,28
+             C152,25 156,20 162,14 C166,10 170,7 174,6 C178,5 181,6 183,9 C184,12 183,16 180,22
+             C176,30 172,36 168,40 C172,38 176,34 180,32 C184,30 188,30 190,33 C191,36 190,40 186,46
+             C182,42 178,40 175,41 C180,39 184,38 187,40 C189,42 189,46 186,50
+             C182,46 178,44 175,45 C179,44 182,44 184,46 C186,48 185,52 182,55
+             L168,52 C165,56 158,60 148,62 C138,64 128,66 110,68
+             C90,71 60,73 30,74 L0,76 Z"
+          fill="rgba(255,235,215,0.7)" />
+  </g>
+
+  <!-- Sprout -->
+  <g transform="translate(588,290) scale(2.5)">
+    <path d="M12,38 C12,38 12,20 12,15 C12,10 8,5 4,3 C8,6 10,10 11,15 C9,8 5,4 2,2 C6,5 9,10 11,16
+             L11,15 C11,10 14,5 18,2 C15,5 13,9 12,14 C14,8 17,4 20,2 C17,5 14,10 13,16 L12,38Z"
+          fill="rgba(100,210,100,0.9)" />
+  </g>
+
+  <!-- Adam's hand (right) -->
+  <g transform="translate(580,280) scale(1.8)">
+    <path d="M280,76 C250,74 220,73 190,71 C172,68 162,66 152,64 C142,62 135,60 132,56
+             L118,55 C115,52 114,48 116,46 C118,44 121,44 125,45
+             C122,44 118,46 114,50 C111,46 110,42 112,40 C114,38 118,39 122,42
+             C118,40 114,38 110,33 C108,30 112,28 116,30 C120,32 124,36 128,40
+             C132,36 128,30 124,22 C120,16 119,12 120,9 C122,6 125,5 128,6
+             C132,7 136,10 140,14 C146,20 150,25 155,28 C160,32 165,35 170,38
+             L180,42 C190,48 200,52 210,55 C240,62 260,68 280,70 Z"
+          fill="rgba(255,235,215,0.55)" />
+  </g>
+
+  <text x="600" y="180" text-anchor="middle" font-family="Georgia, 'Playfair Display', serif" font-style="italic" font-size="42" fill="rgba(255,255,255,0.5)" letter-spacing="8">touch grass</text>
+  <text x="600" y="530" text-anchor="middle" font-family="Georgia, serif" font-size="18" fill="rgba(255,255,255,0.2)" letter-spacing="6">touchgrass.gdn</text>
 </svg>

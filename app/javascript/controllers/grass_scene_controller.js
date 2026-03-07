@@ -205,15 +205,17 @@ export default class extends Controller {
 
     t(() => this.introTitleTarget.classList.replace("text-white/0", "text-white/60"), 200)
 
+    // Hands reach toward each other
     t(() => {
       this.leftHandTarget.style.opacity = "1"
-      this.leftHandTarget.style.transform = "translateX(-50px)"
+      this.leftHandTarget.style.transform = "translateX(-8px)"
       this.rightHandTarget.style.opacity = "1"
-      this.rightHandTarget.style.transform = "translateX(50px) scaleX(-1)"
+      this.rightHandTarget.style.transform = "translateX(8px)"
     }, 600)
 
-    t(() => { this.sproutTarget.style.opacity = "1" }, 1400)
-    t(() => { this.introHintTarget.classList.replace("text-white/0", "text-white/30") }, 2200)
+    // Sprout appears in the gap
+    t(() => { this.sproutTarget.style.opacity = "1" }, 1600)
+    t(() => { this.introHintTarget.classList.replace("text-white/0", "text-white/30") }, 2400)
   }
 
   triggerTouch(e) {
@@ -222,9 +224,11 @@ export default class extends Controller {
     this.phase = GROWING
     this.introTimeouts?.forEach(clearTimeout)
 
-    this.leftHandTarget.style.transform = "translateX(-15px)"
-    this.rightHandTarget.style.transform = "translateX(15px) scaleX(-1)"
-    this.sproutTarget.style.transform = "scale(1.4)"
+    // Hands close — fingertips touch the sprout
+    this.leftHandTarget.style.transform = "translateX(5px)"
+    this.rightHandTarget.style.transform = "translateX(-5px)"
+    this.sproutTarget.style.transform = "scale(1.5)"
+    this.sproutTarget.style.filter = "drop-shadow(0 0 30px rgba(100,220,100,1))"
 
     setTimeout(() => {
       this.flashTarget.style.opacity = "1"
