@@ -1,7 +1,6 @@
 import { Controller } from "@hotwired/stimulus"
 import * as THREE from "three"
 
-// Phase state machine
 const INTRO = 0, GROWING = 1, GARDEN = 2, TOUCHED = 3
 
 const MESSAGES = [
@@ -31,8 +30,9 @@ const STATS = [
 export default class extends Controller {
   static targets = [
     "canvas", "sky", "intro", "introTitle", "leftHand", "rightHand",
-    "sprout", "introHint", "flash", "hand", "forUser", "hint",
-    "confirmation", "message", "stats", "copied", "fallback"
+    "sprout", "introHint", "flash", "hand", "soundBtn", "soundIcon",
+    "forUser", "hint", "confirmation", "message", "stats", "tweetBtn",
+    "copied", "fallback"
   ]
   static values = { forUser: String }
 
@@ -40,6 +40,7 @@ export default class extends Controller {
     this.phase = INTRO
     this.mouseX = window.innerWidth / 2
     this.mouseY = window.innerHeight / 2
+    this.soundEnabled = false
 
     if (!this.webglSupported()) {
       this.fallbackTarget.classList.remove("hidden")
@@ -51,6 +52,8 @@ export default class extends Controller {
       this.initScene()
       this.initGrass()
       this.initParticles()
+      this.initAmbientParticles()
+      this.initAudio()
       this.bindEvents()
       this.startIntro()
       this.animate()
@@ -64,6 +67,7 @@ export default class extends Controller {
   disconnect() {
     if (this.animationId) cancelAnimationFrame(this.animationId)
     if (this.renderer) this.renderer.dispose()
+    if (this.audioCtx) this.audioCtx.close()
     this.unbindEvents()
     this.introTimeouts?.forEach(clearTimeout)
   }
@@ -75,16 +79,109 @@ export default class extends Controller {
     } catch { return false }
   }
 
+  // ─── AUDIO ───
+
+  initAudio() {
+    // Lazy-init AudioContext on first user interaction (browser policy)
+    this.audioCtx = null
+  }
+
+  ensureAudioCtx() {
+    if (!this.audioCtx) {
+      this.audioCtx = new (window.AudioContext || window.webkitAudioContext)()
+    }
+    if (this.audioCtx.state === "suspended") this.audioCtx.resume()
+  }
+
+  playGrassRustle() {
+    if (!this.soundEnabled) return
+    this.ensureAudioCtx()
+    const ctx = this.audioCtx
+    const now = ctx.currentTime
+
+    // Synthesized grass rustle: filtered noise burst
+    const duration = 1.2
+    const bufferSize = ctx.sampleRate * duration
+    const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate)
+    const data = buffer.getChannelData(0)
+
+    for (let i = 0; i < bufferSize; i++) {
+      data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufferSize * 0.15))
+    }
+
+    const source = ctx.createBufferSource()
+    source.buffer = buffer
+
+    const filter = ctx.createBiquadFilter()
+    filter.type = "bandpass"
+    filter.frequency.value = 3000
+    filter.Q.value = 0.5
+
+    const gain = ctx.createGain()
+    gain.gain.setValueAtTime(0.15, now)
+    gain.gain.exponentialRampToValueAtTime(0.001, now + duration)
+
+    source.connect(filter).connect(gain).connect(ctx.destination)
+    source.start(now)
+    source.stop(now + duration)
+  }
+
+  playAmbientWind() {
+    if (!this.soundEnabled || this.windPlaying) return
+    this.ensureAudioCtx()
+    const ctx = this.audioCtx
+
+    // Gentle wind: very quiet filtered noise loop
+    const bufferSize = ctx.sampleRate * 2
+    const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate)
+    const data = buffer.getChannelData(0)
+    for (let i = 0; i < bufferSize; i++) {
+      data[i] = (Math.random() * 2 - 1)
+    }
+
+    this.windSource = ctx.createBufferSource()
+    this.windSource.buffer = buffer
+    this.windSource.loop = true
+
+    const filter = ctx.createBiquadFilter()
+    filter.type = "lowpass"
+    filter.frequency.value = 400
+
+    this.windGain = ctx.createGain()
+    this.windGain.gain.value = 0.03
+
+    this.windSource.connect(filter).connect(this.windGain).connect(ctx.destination)
+    this.windSource.start()
+    this.windPlaying = true
+  }
+
+  stopAmbientWind() {
+    if (this.windSource) {
+      this.windSource.stop()
+      this.windSource = null
+      this.windPlaying = false
+    }
+  }
+
+  toggleSound() {
+    this.soundEnabled = !this.soundEnabled
+    this.soundIconTarget.textContent = this.soundEnabled ? "🔊" : "🔇"
+
+    if (this.soundEnabled && this.phase >= GARDEN) {
+      this.playAmbientWind()
+    } else {
+      this.stopAmbientWind()
+    }
+  }
+
   // ─── INTRO SEQUENCE ───
 
   startIntro() {
     this.introTimeouts = []
     const t = (fn, ms) => { this.introTimeouts.push(setTimeout(fn, ms)) }
 
-    // Title fades in
     t(() => this.introTitleTarget.classList.replace("text-white/0", "text-white/60"), 200)
 
-    // Hands slide in
     t(() => {
       this.leftHandTarget.style.opacity = "1"
       this.leftHandTarget.style.transform = "translateX(-50px)"
@@ -92,10 +189,7 @@ export default class extends Controller {
       this.rightHandTarget.style.transform = "translateX(50px) scaleX(-1)"
     }, 600)
 
-    // Sprout appears
     t(() => { this.sproutTarget.style.opacity = "1" }, 1400)
-
-    // Hint appears
     t(() => { this.introHintTarget.classList.replace("text-white/0", "text-white/30") }, 2200)
   }
 
@@ -105,32 +199,27 @@ export default class extends Controller {
     this.phase = GROWING
     this.introTimeouts?.forEach(clearTimeout)
 
-    // Hands close in
     this.leftHandTarget.style.transform = "translateX(-15px)"
     this.rightHandTarget.style.transform = "translateX(15px) scaleX(-1)"
     this.sproutTarget.style.transform = "scale(1.4)"
 
-    // Green flash
     setTimeout(() => {
       this.flashTarget.style.opacity = "1"
       setTimeout(() => { this.flashTarget.style.opacity = "0" }, 400)
     }, 300)
 
-    // Fade intro out
     setTimeout(() => {
       this.introTarget.style.transition = "opacity 1s ease"
       this.introTarget.style.opacity = "0"
       this.introTarget.style.pointerEvents = "none"
     }, 600)
 
-    // Warm up the sky
     setTimeout(() => {
       this.skyTarget.style.transition = "background 3s ease"
       this.skyTarget.style.background =
         "linear-gradient(180deg, #1a2a3a 0%, #2a3a4a 30%, #3a4a3a 60%, #1a1a12 100%)"
     }, 800)
 
-    // Start grass growth
     this.growStart = performance.now() + 800
     setTimeout(() => this.enterGarden(), 3500)
   }
@@ -139,14 +228,43 @@ export default class extends Controller {
     this.phase = GARDEN
     this.element.classList.add("cursor-none")
     this.handTarget.style.opacity = "1"
+    this.soundBtnTarget.style.opacity = "1"
 
-    // Show hint
     setTimeout(() => this.hintTarget.classList.replace("text-white/0", "text-white/35"), 300)
 
-    // Show for-user subtitle
     if (this.hasForUserTarget) {
       this.forUserTarget.classList.replace("text-white/0", "text-white/40")
     }
+
+    if (this.soundEnabled) this.playAmbientWind()
+  }
+
+  // ─── RESET ───
+
+  reset() {
+    this.phase = GARDEN
+    this.shown = false
+    this.touchTime = null
+    this.particleStart = null
+
+    // Hide confirmation
+    this.confirmationTarget.style.opacity = "0"
+    this.confirmationTarget.classList.add("pointer-events-none")
+
+    // Show hand + hint again
+    this.element.classList.add("cursor-none")
+    this.handTarget.style.opacity = "1"
+    setTimeout(() => this.hintTarget.classList.replace("text-white/0", "text-white/35"), 200)
+
+    // Reset particles
+    this.particleMat.opacity = 0
+    const pos = this.particles.geometry.attributes.position
+    for (let i = 0; i < this.particleData.length; i++) {
+      pos.array[i * 3 + 1] = -1
+    }
+    pos.needsUpdate = true
+
+    if (this.soundEnabled) this.playAmbientWind()
   }
 
   // ─── THREE.JS SCENE ───
@@ -173,7 +291,6 @@ export default class extends Controller {
     this.camera.position.set(0, 2.5, 4.5)
     this.camera.lookAt(0, 0, 0)
 
-    // Warm sun from above-front
     const sun = new THREE.DirectionalLight(0xffeedd, 4)
     sun.position.set(2, 8, 4)
     sun.castShadow = true
@@ -186,20 +303,16 @@ export default class extends Controller {
     sun.shadow.camera.bottom = -3
     this.scene.add(sun)
 
-    // Spotlight for dramatic focus
     const spot = new THREE.SpotLight(0xfff5e6, 150, 15, Math.PI / 5, 0.7)
     spot.position.set(0, 7, 2)
     this.scene.add(spot)
 
-    // Ambient
     this.scene.add(new THREE.AmbientLight(0x445566, 1.5))
 
-    // Rim
     const rim = new THREE.PointLight(0x6699cc, 20, 10)
     rim.position.set(-3, 1.5, -2)
     this.scene.add(rim)
 
-    // Ground
     const ground = new THREE.Mesh(
       new THREE.CircleGeometry(8, 32),
       new THREE.MeshStandardMaterial({ color: 0x1a1a14, roughness: 1 })
@@ -214,7 +327,6 @@ export default class extends Controller {
     const count = 1500
     this.patchRadius = 1.2
 
-    // Tapered blade geometry
     const geo = new THREE.BufferGeometry()
     const verts = new Float32Array([
       -0.018, 0, 0,   0.018, 0, 0,   0.004, 0.35, 0,
@@ -245,14 +357,12 @@ export default class extends Controller {
       const rotY = Math.random() * Math.PI
       const dist = Math.sqrt(x * x + z * z)
 
-      // Start at 0 scale for growth animation
       obj.position.set(x, 0, z)
       obj.rotation.set(0, rotY, 0)
       obj.scale.set(1, 0.001, 1)
       obj.updateMatrix()
       this.grass.setMatrixAt(i, obj.matrix)
 
-      // Natural color variation
       const g = 0.35 + Math.random() * 0.3
       const rb = 0.06 + Math.random() * 0.06
       col.setRGB(rb, g, rb * 0.6)
@@ -270,7 +380,6 @@ export default class extends Controller {
     if (this.grass.instanceColor) this.grass.instanceColor.needsUpdate = true
     this.scene.add(this.grass)
 
-    // Soil mound
     const soil = new THREE.Mesh(
       new THREE.SphereGeometry(this.patchRadius * 1.15, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2),
       new THREE.MeshStandardMaterial({ color: 0x3d2b1f, roughness: 1 })
@@ -287,7 +396,7 @@ export default class extends Controller {
     const positions = new Float32Array(count * 3)
     for (let i = 0; i < count; i++) {
       positions[i * 3] = (Math.random() - 0.5) * 1.5
-      positions[i * 3 + 1] = -1 // hidden below
+      positions[i * 3 + 1] = -1
       positions[i * 3 + 2] = (Math.random() - 0.5) * 1.5
       this.particleData.push({
         vx: (Math.random() - 0.5) * 0.015,
@@ -311,6 +420,42 @@ export default class extends Controller {
     this.scene.add(this.particles)
   }
 
+  initAmbientParticles() {
+    // Floating pollen/dust visible during garden phase
+    const count = 25
+    this.ambientData = []
+
+    const positions = new Float32Array(count * 3)
+    for (let i = 0; i < count; i++) {
+      const x = (Math.random() - 0.5) * 4
+      const y = 0.3 + Math.random() * 2.5
+      const z = (Math.random() - 0.5) * 4
+      positions[i * 3] = x
+      positions[i * 3 + 1] = y
+      positions[i * 3 + 2] = z
+      this.ambientData.push({
+        baseX: x, baseY: y, baseZ: z,
+        speedX: (Math.random() - 0.5) * 0.3,
+        speedY: 0.1 + Math.random() * 0.2,
+        phase: Math.random() * Math.PI * 2,
+      })
+    }
+
+    const geo = new THREE.BufferGeometry()
+    geo.setAttribute("position", new THREE.BufferAttribute(positions, 3))
+
+    this.ambientMat = new THREE.PointsMaterial({
+      color: 0xffffcc,
+      size: 0.025,
+      transparent: true,
+      opacity: 0,
+      sizeAttenuation: true,
+    })
+
+    this.ambientParticles = new THREE.Points(geo, this.ambientMat)
+    this.scene.add(this.ambientParticles)
+  }
+
   // ─── EVENTS ───
 
   bindEvents() {
@@ -328,8 +473,9 @@ export default class extends Controller {
       this.phase = TOUCHED
       this.touchTime = performance.now()
       this.emitParticles()
+      this.playGrassRustle()
+      this.stopAmbientWind()
 
-      // Hand squish
       const span = this.handTarget.querySelector("span")
       span.style.transform = "scaleX(-1) rotate(30deg) scale(1.3)"
       setTimeout(() => { span.style.transform = "scaleX(-1) rotate(30deg) scale(1)" }, 250)
@@ -375,12 +521,12 @@ export default class extends Controller {
     const time = performance.now() * 0.001
     const now = performance.now()
 
-    // Hand cursor follows mouse (garden + touched phases)
+    // Hand cursor
     if (this.phase >= GARDEN) {
       this.handTarget.style.transform = `translate(${this.mouseX - 24}px, ${this.mouseY - 8}px)`
     }
 
-    // Camera
+    // Camera parallax
     const nx = (this.mouseX / window.innerWidth) * 2 - 1
     const ny = (this.mouseY / window.innerHeight) * 2 - 1
     this.camera.position.x += (nx * 0.5 - this.camera.position.x) * 0.025
@@ -396,21 +542,18 @@ export default class extends Controller {
     for (let i = 0; i < this.blades.length; i++) {
       const b = this.blades[i]
 
-      // Growth animation
       if (isGrowing || this.phase > GROWING) {
         if (b.currentHeight < b.height) {
           const gt = Math.max(0, growElapsed - b.growDelay)
           const progress = Math.min(gt / 0.8, 1)
-          b.currentHeight = b.height * (1 - Math.pow(1 - progress, 3)) // ease-out cubic
+          b.currentHeight = b.height * (1 - Math.pow(1 - progress, 3))
         }
       }
 
-      // Wind sway
       const wind1 = Math.sin(time * 1.1 + b.phase) * 0.05
       const wind2 = Math.sin(time * 0.7 + b.phase * 1.3 + b.x * 2) * 0.03
       let swing = wind1 + wind2
 
-      // Touch ripple
       if (this.phase === TOUCHED && touchElapsed < 3) {
         const ripple = Math.sin(touchElapsed * 12 - b.dist * 5)
           * Math.exp(-touchElapsed * 1.2) * 0.5
@@ -425,7 +568,7 @@ export default class extends Controller {
     }
     this.grass.instanceMatrix.needsUpdate = true
 
-    // Particles drift
+    // Touch particles
     if (this.particleStart) {
       const pe = (now - this.particleStart) / 1000
       if (pe < 4) {
@@ -441,6 +584,19 @@ export default class extends Controller {
       } else {
         this.particleMat.opacity = 0
       }
+    }
+
+    // Ambient floating particles (garden phase onward)
+    if (this.phase >= GARDEN) {
+      this.ambientMat.opacity += (0.5 - this.ambientMat.opacity) * 0.01
+      const pos = this.ambientParticles.geometry.attributes.position
+      for (let i = 0; i < this.ambientData.length; i++) {
+        const d = this.ambientData[i]
+        pos.array[i * 3] = d.baseX + Math.sin(time * d.speedX + d.phase) * 0.5
+        pos.array[i * 3 + 1] = d.baseY + Math.sin(time * d.speedY + d.phase) * 0.3
+        pos.array[i * 3 + 2] = d.baseZ + Math.cos(time * d.speedX * 0.7 + d.phase) * 0.3
+      }
+      pos.needsUpdate = true
     }
 
     // Show confirmation
@@ -460,11 +616,14 @@ export default class extends Controller {
 
     this.messageTarget.textContent = MESSAGES[Math.floor(Math.random() * MESSAGES.length)]
 
-    // Pick 3 random stats
     const shuffled = [...STATS].sort(() => Math.random() - 0.5).slice(0, 3)
     this.statsTarget.innerHTML = shuffled.map(s =>
       `<p class="stat-line text-white/40 text-xs md:text-sm tracking-wider font-mono">${s}</p>`
     ).join("")
+
+    // Set tweet URL
+    const tweetText = encodeURIComponent("I touched grass. 🌱\n\ntouchgrass.gdn")
+    this.tweetBtnTarget.href = `https://x.com/intent/tweet?text=${tweetText}`
 
     this.hintTarget.classList.replace("text-white/35", "text-white/0")
 
@@ -489,6 +648,7 @@ export default class extends Controller {
   fallbackTouch() {
     const msg = MESSAGES[Math.floor(Math.random() * MESSAGES.length)]
     const stats = [...STATS].sort(() => Math.random() - 0.5).slice(0, 3)
+    const tweetText = encodeURIComponent("I touched grass. 🌱\n\ntouchgrass.gdn")
     this.fallbackTarget.innerHTML = `
       <p class="text-5xl mb-6">🌿</p>
       <p class="text-white text-2xl mb-3">${msg}</p>
@@ -496,9 +656,16 @@ export default class extends Controller {
         ${stats.map(s => `<p class="stat-line text-white/40 text-xs font-mono tracking-wider">${s}</p>`).join("")}
       </div>
       <p class="text-white/30 text-xs mb-6 tracking-widest">you did it. you're free now.</p>
-      <button data-action="click->grass-scene#copyLink" class="cursor-pointer px-6 py-3 bg-white/10 hover:bg-white/20 border border-white/15 rounded-full text-sm tracking-wide transition-all">
-        copy link · send to a friend
-      </button>
+      <div class="flex items-center gap-3 mb-3">
+        <a href="https://x.com/intent/tweet?text=${tweetText}" target="_blank" rel="noopener"
+           class="cursor-pointer px-5 py-2.5 bg-white/10 hover:bg-white/20 border border-white/15 rounded-full text-sm tracking-wide transition-all flex items-center gap-2">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>
+          post
+        </a>
+        <button data-action="click->grass-scene#copyLink" class="cursor-pointer px-5 py-2.5 bg-white/10 hover:bg-white/20 border border-white/15 rounded-full text-sm tracking-wide transition-all">
+          copy link
+        </button>
+      </div>
       <p data-grass-scene-target="copied" class="text-white/30 text-xs mt-3 opacity-0 transition-opacity duration-300">copied!</p>
     `
   }
