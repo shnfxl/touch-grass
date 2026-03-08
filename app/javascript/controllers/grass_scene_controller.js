@@ -2,6 +2,10 @@ import { Controller } from "@hotwired/stimulus"
 import * as THREE from "three"
 
 const INTRO = 0, GROWING = 1, GARDEN = 2, TOUCHED = 3
+const UI_LOADING = "loading"
+const UI_INTRO = "intro"
+const UI_INTERACTIVE = "interactive"
+const UI_COMPLETED = "completed"
 
 const MESSAGES = [
   "you touched grass.",
@@ -32,19 +36,22 @@ export default class extends Controller {
     "canvas", "sky", "stars", "intro", "introTitle", "leftHand", "rightHand",
     "sprout", "introHint", "flash", "hand", "soundBtn", "soundIcon",
     "forUser", "hint", "confirmation", "message", "stats", "tweetBtn",
-    "copied", "fallback"
+    "copied", "fallback", "footer", "footerLink"
   ]
   static values = { forUser: String }
 
   connect() {
     this.phase = INTRO
+    this.uiState = UI_LOADING
     this.mouseX = window.innerWidth / 2
     this.mouseY = window.innerHeight / 2
     this.soundEnabled = false
+    this.setExternalLinksEnabled(false)
 
     if (!this.webglSupported()) {
       this.fallbackTarget.classList.remove("hidden")
       this.introTarget.style.display = "none"
+      this.uiState = UI_INTERACTIVE
       return
     }
 
@@ -203,6 +210,7 @@ export default class extends Controller {
   // ─── INTRO SEQUENCE ───
 
   startIntro() {
+    this.uiState = UI_INTRO
     this.introTimeouts = []
     const t = (fn, ms) => { this.introTimeouts.push(setTimeout(fn, ms)) }
 
@@ -222,8 +230,9 @@ export default class extends Controller {
   }
 
   triggerTouch(e) {
-    e.preventDefault()
-    if (this.phase !== INTRO) return
+    if (e.cancelable) e.preventDefault()
+    e.stopPropagation()
+    if (this.phase !== INTRO || this.uiState !== UI_INTRO) return
     this.phase = GROWING
     this.introTimeouts?.forEach(clearTimeout)
 
@@ -260,6 +269,7 @@ export default class extends Controller {
 
   enterGarden() {
     this.phase = GARDEN
+    this.uiState = UI_INTERACTIVE
     this.element.classList.add("cursor-none")
     this.handTarget.style.opacity = "1"
     this.soundBtnTarget.style.opacity = "1"
@@ -277,12 +287,15 @@ export default class extends Controller {
 
   reset() {
     this.phase = GARDEN
+    this.uiState = UI_INTERACTIVE
     this.shown = false
     this.touchTime = null
     this.particleStart = null
+    this.setExternalLinksEnabled(false)
 
     // Hide confirmation
     this.confirmationTarget.style.opacity = "0"
+    this.confirmationTarget.classList.add("invisible")
     this.confirmationTarget.classList.add("pointer-events-none")
 
     // Show hand + hint again
@@ -665,6 +678,7 @@ export default class extends Controller {
 
   showConfirmation() {
     this.shown = true
+    this.uiState = UI_COMPLETED
     this.element.classList.remove("cursor-none")
     this.handTarget.style.opacity = "0"
 
@@ -677,11 +691,16 @@ export default class extends Controller {
 
     // Set tweet URL
     this.tweetBtnTarget.href = this.tweetHref()
+    this.tweetBtnTarget.classList.remove("pointer-events-none")
+    this.tweetBtnTarget.setAttribute("tabindex", "0")
+    this.tweetBtnTarget.setAttribute("aria-disabled", "false")
+    this.setExternalLinksEnabled(true)
 
     this.hintTarget.classList.replace("text-white/35", "text-white/0")
 
     setTimeout(() => {
       this.confirmationTarget.style.opacity = "1"
+      this.confirmationTarget.classList.remove("invisible")
       this.confirmationTarget.classList.remove("pointer-events-none")
     }, 100)
 
@@ -699,6 +718,8 @@ export default class extends Controller {
   }
 
   fallbackTouch() {
+    this.uiState = UI_COMPLETED
+    this.setExternalLinksEnabled(true)
     const msg = MESSAGES[Math.floor(Math.random() * MESSAGES.length)]
     const stats = [...STATS].sort(() => Math.random() - 0.5).slice(0, 3)
     const tweetHref = this.tweetHref()
@@ -750,5 +771,21 @@ export default class extends Controller {
     }
 
     mesh.parent?.remove(mesh)
+  }
+
+  setExternalLinksEnabled(enabled) {
+    if (this.hasFooterTarget) {
+      this.footerTarget.classList.toggle("pointer-events-none", !enabled)
+      this.footerTarget.classList.toggle("pointer-events-auto", enabled)
+    }
+    if (this.hasFooterLinkTarget) {
+      this.footerLinkTarget.setAttribute("tabindex", enabled ? "0" : "-1")
+      this.footerLinkTarget.setAttribute("aria-disabled", enabled ? "false" : "true")
+    }
+    if (this.hasTweetBtnTarget && this.uiState !== UI_COMPLETED) {
+      this.tweetBtnTarget.classList.add("pointer-events-none")
+      this.tweetBtnTarget.setAttribute("tabindex", "-1")
+      this.tweetBtnTarget.setAttribute("aria-disabled", "true")
+    }
   }
 }

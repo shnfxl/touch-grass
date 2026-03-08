@@ -1,5 +1,7 @@
 class PagesController < ApplicationController
   def home
-    @for_user = params[:for].to_s.strip.gsub(/\A@+/, "")[0, 32]
+    raw = params[:for].to_s.strip.gsub(/\A@+/, "")
+    normalized = raw.gsub(/[^A-Za-z0-9_.-]/, "")[0, 32]
+    @for_user = normalized.presence
   end
 end

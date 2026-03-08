@@ -19,7 +19,7 @@
 
   <%# ===== INTRO OVERLAY ===== %>
   <div data-grass-scene-target="intro"
-       data-action="click->grass-scene#triggerTouch touchstart->grass-scene#triggerTouch keydown.enter->grass-scene#triggerTouch keydown.space->grass-scene#triggerTouch"
+       data-action="pointerdown->grass-scene#triggerTouch keydown.enter->grass-scene#triggerTouch keydown.space->grass-scene#triggerTouch"
        class="absolute inset-0 z-30 flex flex-col items-center justify-center cursor-pointer"
        role="button"
        tabindex="0"
@@ -106,7 +106,7 @@
 
   <%# Confirmation overlay %>
   <div data-grass-scene-target="confirmation"
-       class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none opacity-0 transition-opacity duration-1000 z-20">
+       class="absolute inset-0 flex flex-col items-center justify-center invisible pointer-events-none opacity-0 transition-opacity duration-1000 z-20">
     <p data-grass-scene-target="message"
        class="font-display italic text-3xl md:text-5xl font-bold tracking-tight mb-3 drop-shadow-lg"></p>
 
@@ -118,14 +118,14 @@
     <%# Share buttons %>
     <div class="flex items-center gap-3 mb-3">
       <a data-grass-scene-target="tweetBtn"
-         href="#" target="_blank" rel="noopener"
-         class="pointer-events-auto cursor-pointer px-5 py-2.5 bg-white/10 hover:bg-white/20 backdrop-blur-sm border border-white/15 rounded-full text-sm tracking-wide transition-all duration-300 hover:scale-105 flex items-center gap-2">
+         href="#" target="_blank" rel="noopener" tabindex="-1" aria-disabled="true"
+         class="pointer-events-none cursor-pointer px-5 py-2.5 bg-white/10 hover:bg-white/20 backdrop-blur-sm border border-white/15 rounded-full text-sm tracking-wide transition-all duration-300 hover:scale-105 flex items-center gap-2">
         <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>
         post
       </a>
       <button data-action="click->grass-scene#copyLink"
               type="button"
-              class="pointer-events-auto cursor-pointer px-5 py-2.5 bg-white/10 hover:bg-white/20 backdrop-blur-sm border border-white/15 rounded-full text-sm tracking-wide transition-all duration-300 hover:scale-105">
+              class="cursor-pointer px-5 py-2.5 bg-white/10 hover:bg-white/20 backdrop-blur-sm border border-white/15 rounded-full text-sm tracking-wide transition-all duration-300 hover:scale-105">
         copy link
       </button>
     </div>
@@ -137,16 +137,19 @@
     <%# Reset button %>
     <button data-action="click->grass-scene#reset"
             type="button"
-            class="pointer-events-auto cursor-pointer mt-4 text-white/20 hover:text-white/40 text-xs tracking-widest uppercase transition-colors">
+            class="cursor-pointer mt-4 text-white/20 hover:text-white/40 text-xs tracking-widest uppercase transition-colors">
       touch grass again
     </button>
   </div>
 
   <%# Branding %>
-  <div class="absolute bottom-4 left-1/2 -translate-x-1/2 flex items-center gap-2 text-white/20 text-[10px] tracking-widest uppercase pointer-events-auto z-30">
+  <div data-grass-scene-target="footer"
+       class="absolute bottom-4 left-1/2 -translate-x-1/2 flex items-center gap-2 text-white/20 text-[10px] tracking-widest uppercase pointer-events-none z-30">
     <span>touchgrass.gdn</span>
     <span class="text-white/10">·</span>
-    <a href="https://x.com/shnfxl" target="_blank" rel="noopener" class="hover:text-white/40 transition-colors">built by shane</a>
+    <a data-grass-scene-target="footerLink"
+       href="https://x.com/shnfxl" target="_blank" rel="noopener" tabindex="-1" aria-disabled="true"
+       class="hover:text-white/40 transition-colors">built by shane</a>
   </div>
 
   <%# WebGL fallback %>
