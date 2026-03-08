@@ -20,15 +20,15 @@
         font-style="italic" font-size="58" letter-spacing="10"
         fill="rgba(255,255,255,0.74)">touch grass</text>
 
-  <text x="430" y="375" text-anchor="middle"
+  <text x="465" y="375" text-anchor="middle"
         font-family="Apple Color Emoji, Segoe UI Emoji, Noto Color Emoji, sans-serif"
-        font-size="188">👉</text>
+        font-size="176">👉</text>
   <text x="600" y="395" text-anchor="middle"
         font-family="Apple Color Emoji, Segoe UI Emoji, Noto Color Emoji, sans-serif"
-        font-size="198">🌿</text>
-  <text x="770" y="375" text-anchor="middle"
+        font-size="186">🌿</text>
+  <text x="735" y="375" text-anchor="middle"
         font-family="Apple Color Emoji, Segoe UI Emoji, Noto Color Emoji, sans-serif"
-        font-size="188">👈</text>
+        font-size="176">👈</text>
 
   <text x="600" y="560" text-anchor="middle"
         font-family="Georgia, serif" font-size="24" letter-spacing="6"
