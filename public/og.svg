@@ -1,48 +1,36 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" width="1200" height="630">
   <defs>
-    <radialGradient id="bg" cx="50%" cy="50%" r="70%">
-      <stop offset="0%" stop-color="#0d0d1a"/>
+    <radialGradient id="bg" cx="50%" cy="42%" r="78%">
+      <stop offset="0%" stop-color="#111225"/>
+      <stop offset="65%" stop-color="#080913"/>
       <stop offset="100%" stop-color="#000000"/>
     </radialGradient>
-    <radialGradient id="glow" cx="50%" cy="50%" r="15%">
-      <stop offset="0%" stop-color="rgba(120,220,120,0.2)"/>
-      <stop offset="100%" stop-color="transparent"/>
+    <radialGradient id="glow" cx="50%" cy="56%" r="16%">
+      <stop offset="0%" stop-color="rgba(120,220,120,0.42)"/>
+      <stop offset="55%" stop-color="rgba(120,220,120,0.15)"/>
+      <stop offset="100%" stop-color="rgba(120,220,120,0)"/>
     </radialGradient>
   </defs>
+
   <rect width="1200" height="630" fill="url(#bg)"/>
   <rect width="1200" height="630" fill="url(#glow)"/>
 
-  <!-- God's hand (left) -->
-  <g transform="translate(280,280) scale(1.8)">
-    <path d="M 0,70 C 40,66 80,58 110,50 C 125,46 135,42 140,38
-             C 142,32 145,24 149,18 C 152,14 156,16 155,22 C 154,28 152,34 150,40
-             C 154,34 158,24 163,16 C 167,10 171,10 172,16 C 173,22 170,32 167,40
-             C 172,32 177,20 183,12 C 188,6 193,6 194,12 C 195,18 192,30 188,40
-             C 194,30 204,14 218,6 C 228,2 236,2 240,8 C 244,14 240,24 232,34
-             C 222,44 210,50 198,54
-             C 175,56 150,58 125,60 C 90,64 50,68 20,72 L 0,76 Z"
-          fill="rgba(255,235,215,0.7)" />
-  </g>
+  <text x="600" y="138" text-anchor="middle"
+        font-family="'Playfair Display', Georgia, serif"
+        font-style="italic" font-size="58" letter-spacing="10"
+        fill="rgba(255,255,255,0.74)">touch grass</text>
 
-  <!-- Sprout -->
-  <g transform="translate(588,290) scale(2.5)">
-    <path d="M12,38 C12,38 12,20 12,15 C12,10 8,5 4,3 C8,6 10,10 11,15 C9,8 5,4 2,2 C6,5 9,10 11,16
-             L11,15 C11,10 14,5 18,2 C15,5 13,9 12,14 C14,8 17,4 20,2 C17,5 14,10 13,16 L12,38Z"
-          fill="rgba(100,210,100,0.9)" />
-  </g>
+  <text x="430" y="375" text-anchor="middle"
+        font-family="Apple Color Emoji, Segoe UI Emoji, Noto Color Emoji, sans-serif"
+        font-size="188">👉</text>
+  <text x="600" y="395" text-anchor="middle"
+        font-family="Apple Color Emoji, Segoe UI Emoji, Noto Color Emoji, sans-serif"
+        font-size="198">🌿</text>
+  <text x="770" y="375" text-anchor="middle"
+        font-family="Apple Color Emoji, Segoe UI Emoji, Noto Color Emoji, sans-serif"
+        font-size="188">👈</text>
 
-  <!-- Adam's hand (right) -->
-  <g transform="translate(580,280) scale(1.8)">
-    <path d="M 280,70 C 240,66 200,58 170,50 C 155,46 145,42 140,38
-             C 138,32 135,24 131,18 C 128,14 124,16 125,22 C 126,28 128,34 130,40
-             C 126,34 122,24 117,16 C 113,10 109,10 108,16 C 107,22 110,32 113,40
-             C 108,32 103,20 97,12 C 92,6 87,6 86,12 C 85,18 88,30 92,40
-             C 86,30 76,14 62,6 C 52,2 44,2 40,8 C 36,14 40,24 48,34
-             C 58,44 70,50 82,54
-             C 105,56 130,58 155,60 C 190,64 230,68 260,72 L 280,76 Z"
-          fill="rgba(255,235,215,0.55)" />
-  </g>
-
-  <text x="600" y="180" text-anchor="middle" font-family="Georgia, 'Playfair Display', serif" font-style="italic" font-size="42" fill="rgba(255,255,255,0.5)" letter-spacing="8">touch grass</text>
-  <text x="600" y="530" text-anchor="middle" font-family="Georgia, serif" font-size="18" fill="rgba(255,255,255,0.2)" letter-spacing="6">touchgrass.gdn</text>
+  <text x="600" y="560" text-anchor="middle"
+        font-family="Georgia, serif" font-size="24" letter-spacing="6"
+        fill="rgba(255,255,255,0.27)">touchgrass.gdn</text>
 </svg>
